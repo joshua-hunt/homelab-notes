@@ -33,7 +33,9 @@ services:
     mem_limit: 256m
 
   db:
-    image: postgres:18-alpine
+    # Pinned, so deployments never update the database by themselves. To update it,
+    # back up first, then change the version and digest here in a pull request.
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     restart: unless-stopped
     environment:
       POSTGRES_DB: notes
