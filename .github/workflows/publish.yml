@@ -1,0 +1,53 @@
+name: Publish
+
+# The .NET tests already passed on the pull request, and main only accepts
+# branches that are up to date, so they aren't repeated here.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+# Publish one merge at a time, so "latest" always ends up on the newest.
+concurrency:
+  group: publish
+
+jobs:
+  images:
+    name: Build and publish images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB_PASSWORD: throwaway-ci-database
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build images and start the stack
+        run: docker compose up -d --build --wait --wait-timeout 120
+
+      - name: Smoke test
+        run: bash scripts/smoke-test.sh http://127.0.0.1:8080
+
+      - name: Log in to GitHub Container Registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      # Pushes the images that were just tested, without building them again.
+      - name: Push images
+        run: |
+          docker compose push web api
+          for name in web api; do
+            image="ghcr.io/$GITHUB_REPOSITORY/$name"
+            docker tag "$image:$IMAGE_TAG" "$image:latest"
+            docker push "$image:latest"
+          done
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose ps -a && docker compose logs --tail 100

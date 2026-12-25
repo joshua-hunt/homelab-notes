@@ -41,6 +41,15 @@ docker run --rm -v "$PWD/backend":/src:ro mcr.microsoft.com/dotnet/sdk:10.0 \
   sh -c 'cp -r /src /tmp/work && dotnet test /tmp/work/tests/Api.Tests'
 ```
 
+## CI/CD
+
+| Workflow | Runs on | What it does |
+|---|---|---|
+| `ci.yml` | Pull requests to `main` | Runs the tests, then builds and smoke tests the containers |
+| `publish.yml` | Merges to `main` | Builds and smoke tests the images, then pushes them to GitHub Container Registry |
+
+Images are tagged with the commit they were built from, and `latest`.
+
 ## API
 
 | Method | Path | Result |

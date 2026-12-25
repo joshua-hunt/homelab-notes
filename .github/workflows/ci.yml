@@ -1,11 +1,9 @@
 name: CI
 
-# On a pull request, GitHub checks out the source branch already merged into the
-# target, so this tests what main would become.
+# GitHub checks out the source branch already merged into the target, so this
+# tests what main would become. Merging then runs publish.yml.
 on:
   pull_request:
-    branches: [main]
-  push:
     branches: [main]
 
 permissions:
@@ -14,7 +12,7 @@ permissions:
 # A new push to a PR cancels the run it replaces.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -35,7 +33,6 @@ jobs:
     timeout-minutes: 15
     env:
       DB_PASSWORD: throwaway-ci-database
-      URL: http://127.0.0.1:8080
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,19 +41,9 @@ jobs:
       - name: Build images and start the stack
         run: docker compose up -d --build --wait --wait-timeout 120
 
-      - name: Add, list and delete a note
-        run: |
-          curl -fsS --retry 15 --retry-delay 2 --retry-all-errors "$URL/api/health"
-          curl -fsS "$URL/" | grep -q '<title>Notes</title>'
-          id=$(curl -fsS "$URL/api/notes" --json '{"text":"from CI"}' | jq -e .id)
-          curl -fsS "$URL/api/notes" | jq -e --argjson id "$id" 'any(.id == $id and .text == "from CI")'
-          curl -fsS -X DELETE "$URL/api/notes/$id"
-          curl -fsS "$URL/api/notes" | jq -e 'length == 0'
+      - name: Smoke test
+        run: bash scripts/smoke-test.sh http://127.0.0.1:8080
 
       - name: Show logs on failure
         if: failure()
         run: docker compose ps -a && docker compose logs --tail 100
-
-      - name: Clean up
-        if: always()
-        run: docker compose down -v
