@@ -65,4 +65,4 @@ jobs:
     steps:
       # Doesn't check out the repo. The server only runs its own installed script.
       - name: Deploy this commit
-        run: sudo /usr/local/sbin/deploy-notes "$GITHUB_SHA"
+        run: sudo /usr/local/sbin/deploy-homelab-notes "$GITHUB_SHA"

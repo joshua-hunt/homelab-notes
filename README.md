@@ -54,14 +54,9 @@ Images are tagged with the commit they were built from, and `latest`.
 
 The `deploy` job waits for approval in the `production` environment, then runs on a self-hosted runner on the server. The runner connects out to GitHub, so the server needs no open ports.
 
-The runner's user can't use Docker or log in. Its only `sudo` right is `deploy-notes <commit>`, which accepts only commits on `main`, checks the app's health, and goes back to the previous version if the new one fails.
+The runner can only run [`scripts/deploy.sh`](scripts/deploy.sh). That accepts only commits on `main`, checks the app's health, and goes back to the previous version if the new one fails.
 
-To set up a server, clone this repo on it and create a `.env` file, then:
-
-1. Get a token from **Settings > Actions > Runners > New self-hosted runner**. It lasts one hour.
-2. Run `sudo bash scripts/setup-server.sh .env` and paste the token when asked.
-
-Run it again after changing `scripts/deploy.sh`, because the server uses its own installed copy.
+The server is set up by `setup-runner.sh` in a separate infrastructure repo. Run that again after changing `deploy.sh`, because the server uses its own installed copy.
 
 ## API
 

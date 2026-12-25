@@ -2,11 +2,11 @@
 #
 # Deploys one published commit, and goes back to the previous one if it fails.
 #
-#   sudo deploy-notes <full commit hash>
+#   sudo deploy-homelab-notes <full commit hash>
 #
-# setup-server.sh installs this as /usr/local/sbin/deploy-notes, owned by root.
-# It is the only command the GitHub runner can use sudo for, so it checks its
-# input. Changes here take effect when setup-server.sh is run again.
+# The server has its own copy of this, installed by setup-runner.sh from the
+# homelab-automation repo. It is the only command the GitHub runner can use sudo
+# for, so it checks its input. Run setup-runner.sh again after changing it.
 
 set -euo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -17,7 +17,7 @@ IMAGES=ghcr.io/joshua-hunt/homelab-notes
 die() { echo "ERROR: $*" >&2; exit 1; }
 
 [[ $EUID -eq 0 ]] || die "Run with sudo"
-[[ $# -eq 1 && "$1" =~ ^[0-9a-f]{40}$ ]] || die "Usage: deploy-notes <full commit hash>"
+[[ $# -eq 1 && "$1" =~ ^[0-9a-f]{40}$ ]] || die "Usage: deploy-homelab-notes <full commit hash>"
 new="$1"
 cd "$APP_DIR"
 
