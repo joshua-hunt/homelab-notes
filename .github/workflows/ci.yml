@@ -1,0 +1,49 @@
+name: CI
+
+# GitHub checks out the source branch already merged into the target, so this
+# tests what main would become. Merging then runs publish.yml.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a PR cancels the run it replaces.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: mcr.microsoft.com/dotnet/sdk:10.0
+    steps:
+      # Pinned to a commit, because a tag can be moved to different code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: dotnet test backend/tests/Api.Tests
+
+  stack:
+    name: Build and run containers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB_PASSWORD: throwaway-ci-database
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build images and start the stack
+        run: docker compose up -d --build --wait --wait-timeout 120
+
+      - name: Smoke test
+        run: bash scripts/smoke-test.sh http://127.0.0.1:8080
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose ps -a && docker compose logs --tail 100
