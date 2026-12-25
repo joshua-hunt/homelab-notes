@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
 
       - name: Check shell scripts
-        run: shellcheck deploy/*.sh scripts/*.sh
+        run: shellcheck scripts/*.sh
 
       - name: Build images and start the stack
         run: docker compose up -d --build --wait --wait-timeout 120

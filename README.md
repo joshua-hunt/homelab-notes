@@ -59,9 +59,9 @@ The runner's user can't use Docker or log in. Its only `sudo` right is `deploy-n
 To set up a server, clone this repo on it and create a `.env` file, then:
 
 1. Get a token from **Settings > Actions > Runners > New self-hosted runner**. It lasts one hour.
-2. Run `sudo bash deploy/setup-server.sh .env` and paste the token when asked.
+2. Run `sudo bash scripts/setup-server.sh .env` and paste the token when asked.
 
-Run it again after changing `deploy/deploy.sh`, because the server uses its own installed copy.
+Run it again after changing `scripts/deploy.sh`, because the server uses its own installed copy.
 
 ## API
 

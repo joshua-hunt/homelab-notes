@@ -2,7 +2,7 @@
 #
 # Prepares a server for deployments from GitHub. Needs Docker and git.
 #
-#   sudo bash deploy/setup-server.sh <path to .env>
+#   sudo bash scripts/setup-server.sh <path to .env>
 #
 # Safe to run again. It asks for a runner token the first time only.
 
