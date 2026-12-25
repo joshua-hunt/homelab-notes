@@ -1,0 +1,53 @@
+# homelab-notes
+
+A small notes app for practising containers, CI/CD and deployment.
+
+```
+browser -> web (nginx) -> api (.NET 10) -> db (PostgreSQL 18)
+```
+
+| Folder | Contents |
+|---|---|
+| `frontend/` | Static page, served by nginx, which also forwards `/api` to the backend |
+| `backend/` | .NET minimal API and its tests |
+| `database/` | Table definition, run when the database is first created |
+
+Only `web` is published. It can't reach the database directly, and the database has no internet access.
+
+## Run it
+
+Needs Docker with Compose.
+
+```bash
+cp .env.example .env    # then set DB_PASSWORD and BIND_IP
+docker compose up -d --build
+```
+
+Open `http://<BIND_IP>:8080`.
+
+| Task | Command |
+|---|---|
+| See status | `docker compose ps` |
+| Follow the logs | `docker compose logs -f` |
+| Stop, keeping the notes | `docker compose down` |
+| Stop and **delete all notes** | `docker compose down -v` |
+
+## Run the tests
+
+They use a fake data store, so they don't need PostgreSQL.
+
+```bash
+docker run --rm -v "$PWD/backend":/src:ro mcr.microsoft.com/dotnet/sdk:10.0 \
+  sh -c 'cp -r /src /tmp/work && dotnet test /tmp/work/tests/Api.Tests'
+```
+
+## API
+
+| Method | Path | Result |
+|---|---|---|
+| `GET` | `/api/health` | `200`, or `503` if the database is unavailable |
+| `GET` | `/api/notes` | Newest 100 notes |
+| `POST` | `/api/notes` | Adds a note from `{ "text": "..." }`, 1 to 500 characters |
+| `DELETE` | `/api/notes/{id}` | Deletes a note |
+
+There is no login, so don't expose it to the internet.
