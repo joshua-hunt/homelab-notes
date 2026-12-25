@@ -46,9 +46,22 @@ docker run --rm -v "$PWD/backend":/src:ro mcr.microsoft.com/dotnet/sdk:10.0 \
 | Workflow | Runs on | What it does |
 |---|---|---|
 | `ci.yml` | Pull requests to `main` | Runs the tests, then builds and smoke tests the containers |
-| `publish.yml` | Merges to `main` | Builds and smoke tests the images, then pushes them to GitHub Container Registry |
+| `publish.yml` | Merges to `main` | Builds and smoke tests the images, then pushes them to GitHub Container Registry. After approval, deploys them |
 
 Images are tagged with the commit they were built from, and `latest`.
+
+### Deployment
+
+The `deploy` job waits for approval in the `production` environment, then runs on a self-hosted runner on the server. The runner connects out to GitHub, so the server needs no open ports.
+
+The runner's user can't use Docker or log in. Its only `sudo` right is `deploy-notes <commit>`, which accepts only commits on `main`, checks the app's health, and goes back to the previous version if the new one fails.
+
+To set up a server, clone this repo on it and create a `.env` file, then:
+
+1. Get a token from **Settings > Actions > Runners > New self-hosted runner**. It lasts one hour.
+2. Run `sudo bash deploy/setup-server.sh .env` and paste the token when asked.
+
+Run it again after changing `deploy/deploy.sh`, because the server uses its own installed copy.
 
 ## API
 
