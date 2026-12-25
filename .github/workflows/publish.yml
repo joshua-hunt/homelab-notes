@@ -1,4 +1,4 @@
-name: Publish
+name: Publish and deploy
 
 # The .NET tests already passed on the pull request, and main only accepts
 # branches that are up to date, so they aren't repeated here.
@@ -6,18 +6,19 @@ on:
   push:
     branches: [main]
 
-permissions:
-  contents: read
-  packages: write
-
-# Publish one merge at a time, so "latest" always ends up on the newest.
-concurrency:
-  group: publish
+permissions: {}
 
 jobs:
   images:
     name: Build and publish images
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    # One merge at a time, so "latest" always ends up on the newest. This is set
+    # on the job so a deployment waiting for approval doesn't block publishing.
+    concurrency:
+      group: publish
     timeout-minutes: 15
     env:
       DB_PASSWORD: throwaway-ci-database
@@ -51,3 +52,17 @@ jobs:
       - name: Show logs on failure
         if: failure()
         run: docker compose ps -a && docker compose logs --tail 100
+
+  deploy:
+    name: Deploy
+    needs: images
+    # The go/no-go: "production" is set to need approval before this job starts.
+    environment:
+      name: production
+      url: http://192.168.56.10:8080
+    runs-on: [self-hosted, deploy]
+    timeout-minutes: 20
+    steps:
+      # Doesn't check out the repo. The server only runs its own installed script.
+      - name: Deploy this commit
+        run: sudo /usr/local/sbin/deploy-homelab-notes "$GITHUB_SHA"
